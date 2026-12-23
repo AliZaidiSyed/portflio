@@ -13,3 +13,53 @@ if (profileImage) {
     profileImage.addEventListener('error', () => profileImage.classList.remove('is-loaded'));
     if (profileImage.complete) showProfile();
 }
+
+
+// Reference-inspired loading screen: show for at least four seconds,
+// while waiting for the browser's real page-load event as well.
+const siteLoader = document.getElementById('site-loader');
+if (siteLoader && document.documentElement.classList.contains('js-enabled')) {
+    const progressTrack = document.getElementById('loader-progress');
+    const progressBar = document.getElementById('loader-progress-bar');
+    const progressLabel = document.getElementById('loader-percent');
+    const startedAt = performance.now();
+    const minimumDisplayTime = 6000;
+    let pageLoaded = document.readyState === 'complete';
+    let finished = false;
+
+    const updateProgress = (value) => {
+        const progress = Math.max(0, Math.min(100, value));
+        progressBar.style.width = `${progress}%`;
+        progressLabel.textContent = `${Math.round(progress)}%`;
+        progressTrack.setAttribute('aria-valuenow', String(Math.round(progress)));
+    };
+
+    // Animate smoothly toward 94%; reserve 100% for the moment the page is ready.
+    const progressTimer = window.setInterval(() => {
+        const elapsed = performance.now() - startedAt;
+        updateProgress(Math.min(94, (elapsed / minimumDisplayTime) * 94));
+    }, 50);
+
+    const revealPortfolio = () => {
+        if (finished || !pageLoaded) return;
+        finished = true;
+        window.clearInterval(progressTimer);
+        updateProgress(100);
+        siteLoader.classList.add('is-hidden');
+        document.documentElement.classList.remove('js-enabled');
+        window.setTimeout(() => siteLoader.remove(), 700);
+    };
+
+    const finishLoading = () => {
+        pageLoaded = true;
+        const elapsed = performance.now() - startedAt;
+        const remaining = Math.max(0, minimumDisplayTime - elapsed);
+        window.setTimeout(revealPortfolio, remaining);
+    };
+
+    if (pageLoaded) {
+        finishLoading();
+    } else {
+        window.addEventListener('load', finishLoading, { once: true });
+    }
+}
